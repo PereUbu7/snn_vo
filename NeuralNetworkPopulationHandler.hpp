@@ -1,10 +1,14 @@
-template <size_t PopulationSize>
+#include <fstream>
+#include <stdexcept>
+
+template <class NeuronType, size_t PopulationSize>
 class NeuralNetworkPopulationHandler
 {
     public:
-        NeuralNetworkPopulationHandler(NeuralNetworkArchitectureDefinition architectureDefinition, int numberOfNeurons, float membraneThreshold, float decayRate, float spikeStrength, float membraneThresholdSigma, float decayRateSigma, float spikeStrengthSigma)
+        NeuralNetworkPopulationHandler(NeuralNetworkArchitectureDefinition architectureDefinition, float membraneThreshold, float decayRate, float spikeStrength, float membraneThresholdSigma, float decayRateSigma, float spikeStrengthSigma)
             : architectureDefinition{architectureDefinition}, 
-            numberOfNeurons{numberOfNeurons}, 
+            numberOfNeurons{architectureDefinition.numberOfInputs + architectureDefinition.numberOfOutputs + architectureDefinition.numberInReservoir}, 
+            lowestLoss{0},
             population(PopulationSize), 
             membraneThresholdMuInnerGradients(PopulationSize),
             decayRateMuInnerGradients(PopulationSize),
@@ -17,7 +21,18 @@ class NeuralNetworkPopulationHandler
             spikeStrengthMus(numberOfNeurons, spikeStrength),
             membraneThresholdSigmas(numberOfNeurons, membraneThresholdSigma),
             decayRateSigmas(numberOfNeurons, decayRateSigma),
-            spikeStrengthSigmas(numberOfNeurons, spikeStrengthSigma) {}
+            spikeStrengthSigmas(numberOfNeurons, spikeStrengthSigma),
+            parametersFile("parameters.csv")
+        {
+            if (!parametersFile) {
+                throw std::runtime_error("Failed to open parameters.csv.");
+            }
+        }
+
+        ~NeuralNetworkPopulationHandler()
+        {
+            parametersFile.close();
+        }
         
         void InitializePopulation()
         {
@@ -44,9 +59,9 @@ class NeuralNetworkPopulationHandler
 
                 for (size_t j = 0; j < membraneThresholdMus.size(); ++j)
                 {
-                    std::normal_distribution<float> membraneThresholdDistribution(membraneThresholdMus[j], membraneThresholdSigmas[j]);
-                    std::normal_distribution<float> decayRateDistribution(decayRateMus[j], decayRateSigmas[j]);
-                    std::normal_distribution<float> spikeStrengthDistribution(spikeStrengthMus[j], spikeStrengthSigmas[j]);
+                    std::normal_distribution<float> membraneThresholdDistribution(0.0f, membraneThresholdSigmas[j]);
+                    std::normal_distribution<float> decayRateDistribution(0.0f, decayRateSigmas[j]);
+                    std::normal_distribution<float> spikeStrengthDistribution(0.0f, spikeStrengthSigmas[j]);
 
                     membraneThresholdPertubations[j] = membraneThresholdDistribution(randomEngine);
                     decayRatePertubations[j] = decayRateDistribution(randomEngine);
@@ -67,12 +82,12 @@ class NeuralNetworkPopulationHandler
 
 
 
-                population[i] = NeuralNetworkTestExecutor{architectureDefinition, populationMembraneThresholds, populationDecayRates, populationSpikeStrength};
+                population[i] = NeuralNetworkTestExecutor<NeuronType>{architectureDefinition, populationMembraneThresholds, populationDecayRates, populationSpikeStrength};
                 population[i].SetUpNetwork();
             }
         }
 
-        void ExecutePopulation(auto optimizer)
+        void ExecutePopulation(auto& optimizer)
         {
             std::vector<float> membraneMuGradient(membraneThresholdMus.size(), 0.0f);
             std::vector<float> membraneSigmaGradient(membraneThresholdSigmas.size(), 0.0f);
@@ -87,32 +102,36 @@ class NeuralNetworkPopulationHandler
             {
                 auto populationLoss = population[i].Execute();
                 auto membraneRegularizationLoss = population[i].GetMembraneThresholdRegularizationLoss();
-                totalPopulationLoss += populationLoss + 1.0f*membraneRegularizationLoss;
+                auto objective = populationLoss + 0.0f*membraneRegularizationLoss;
+                totalPopulationLoss += objective;
 
                 for(size_t j = 0; j < membraneThresholdMus.size(); ++j)
                 {
-                    membraneMuGradient[j] += populationLoss*membraneThresholdMuInnerGradients[i][j];
-                    membraneSigmaGradient[j] += populationLoss*membraneThresholdSigmaInnerGradients[i][j];
-                    decayRateMuGradient[j] += populationLoss*decayRateMuInnerGradients[i][j];
-                    decayRateSigmaGradient[j] += populationLoss*decayRateSigmaInnerGradients[i][j];
-                    spikeStrengthMuGradient[j] += populationLoss*spikeStrengthMuInnerGradients[i][j];
-                    spikeStrengthSigmaGradient[j] += populationLoss*spikeStrengthSigmaInnerGradients[i][j];
+                    membraneMuGradient[j] += objective*membraneThresholdMuInnerGradients[i][j];
+                    membraneSigmaGradient[j] += objective*membraneThresholdSigmaInnerGradients[i][j];
+                    decayRateMuGradient[j] += objective*decayRateMuInnerGradients[i][j];
+                    decayRateSigmaGradient[j] += objective*decayRateSigmaInnerGradients[i][j];
+                    spikeStrengthMuGradient[j] += objective*spikeStrengthMuInnerGradients[i][j];
+                    spikeStrengthSigmaGradient[j] += objective*spikeStrengthSigmaInnerGradients[i][j];
                 }
             }
 
             totalPopulationLoss /= static_cast<float>(PopulationSize);
             long discreteLoss = static_cast<long>(totalPopulationLoss); // Convert to int
-            std::cout << std::string(discreteLoss, ' ') << "* " << totalPopulationLoss << std::endl;
+            // if(discreteLoss < lowestLoss) lowestLoss = discreteLoss;
+            // std::cout << std::string(discreteLoss + lowestLoss, ' ') << "* " << totalPopulationLoss << std::endl;
 
-            /* Normalize gradients with population size */
+            WriteParametersToFile(totalPopulationLoss);
+
+            /* Each coordinate estimates its own expectation; do not average across coordinates. */
             for(size_t j = 0; j < membraneThresholdMus.size(); ++j)
             {
-                membraneMuGradient[j] /= PopulationSize;
-                membraneSigmaGradient[j] /= PopulationSize;
-                decayRateMuGradient[j] /= PopulationSize;
-                decayRateSigmaGradient[j] /= PopulationSize;
-                spikeStrengthMuGradient[j] /= PopulationSize;
-                spikeStrengthSigmaGradient[j] /= PopulationSize;
+                membraneMuGradient[j] /= static_cast<float>(PopulationSize);
+                membraneSigmaGradient[j] /= static_cast<float>(PopulationSize);
+                decayRateMuGradient[j] /= static_cast<float>(PopulationSize);
+                decayRateSigmaGradient[j] /= static_cast<float>(PopulationSize);
+                spikeStrengthMuGradient[j] /= static_cast<float>(PopulationSize);
+                spikeStrengthSigmaGradient[j] /= static_cast<float>(PopulationSize);
             }
 
             optimizer.ApplyGradients(
@@ -152,8 +171,9 @@ class NeuralNetworkPopulationHandler
 
     private:
         int numberOfNeurons;
+        int lowestLoss;
         NeuralNetworkArchitectureDefinition architectureDefinition;
-        std::vector<NeuralNetworkTestExecutor> population;
+        std::vector<NeuralNetworkTestExecutor<NeuronType>> population;
 
         std::vector<std::vector<float>> membraneThresholdMuInnerGradients;
         std::vector<std::vector<float>> decayRateMuInnerGradients;
@@ -170,11 +190,44 @@ class NeuralNetworkPopulationHandler
         std::vector<float> membraneThresholdSigmas;
         std::vector<float> decayRateSigmas;
         std::vector<float> spikeStrengthSigmas;
+        std::ofstream parametersFile;
 
         std::function<float(float, float)> muInnerGradient = [](float sigma, float epsilon) {
             return epsilon/sigma/sigma;
         };
         std::function<float(float, float)> sigmaInnerGradient = [](float sigma, float epsilon) {
-            return (epsilon*epsilon/sigma/sigma - 1);
+            return (epsilon*epsilon - sigma*sigma)/(sigma*sigma*sigma);
         };
+
+        void WriteParametersToFile(float totalPopulationLoss)
+        {
+            for(size_t j = 0; j < numberOfNeurons; ++j)
+            {
+                parametersFile << membraneThresholdMus[j] << ';';
+            }
+            for(size_t j = 0; j < numberOfNeurons; ++j)
+            {
+                parametersFile << membraneThresholdSigmas[j] << ';';
+            }
+            for(size_t j = 0; j < numberOfNeurons; ++j)
+            {
+                parametersFile << decayRateMus[j] << ';';
+            }
+            for(size_t j = 0; j < numberOfNeurons; ++j)
+            {
+                parametersFile << decayRateSigmas[j] << ';';
+            }
+            for(size_t j = 0; j < numberOfNeurons; ++j)
+            {
+                parametersFile << spikeStrengthMus[j] << ';';
+            }
+            for(size_t j = 0; j < numberOfNeurons; ++j)
+            {
+                parametersFile << spikeStrengthSigmas[j] << ';';
+            }
+            parametersFile << totalPopulationLoss << '\n';
+            if (!parametersFile) {
+                throw std::runtime_error("Failed to write to parameters.csv.");
+            }
+        }
 };

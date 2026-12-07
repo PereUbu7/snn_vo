@@ -2,9 +2,10 @@ template<size_t numberOfNeurons>
 class RMSPropOptimizer
 {
     public:
-        RMSPropOptimizer() : RMSPropOptimizer(0.01f, 0.9f) {}
-        RMSPropOptimizer(float learningRate = 0.01f, float decay = 0.9f) : 
-            learningRate{learningRate},
+        RMSPropOptimizer() : RMSPropOptimizer(0.01f, 0.01f, 0.9f) {}
+        RMSPropOptimizer(float muLearningRate = 0.01f, float sigmaLearningRate = 0.01f, float decay = 0.9f) : 
+            muLearningRate{muLearningRate},
+            sigmaLearningRate{sigmaLearningRate},
             decay{decay},
             membraneThresholdMuSpeedAverage(numberOfNeurons, 0.0f),
             membraneThresholdSigmasSpeedAverage(numberOfNeurons, 0.0f),
@@ -39,28 +40,29 @@ class RMSPropOptimizer
 
             for(size_t j = 0; j < numberOfNeurons; ++j)
             {
-                membraneThresholdMus[j] -= getGradientStep(membraneMuGradient[j], membraneThresholdMuSpeedAverage[j]);
-                membraneThresholdSigmas[j] -= getGradientStep(membraneSigmaGradient[j], membraneThresholdSigmasSpeedAverage[j]);
-                decatRateMus[j] -= getGradientStep(decayRateMuGradient[j], decayRateMusSpeedAverage[j]);
-                decayRateSigmas[j] -= getGradientStep(decayRateSigmaGradient[j], decayRateSigmasSpeedAverage[j]);
-                spikeStrengthMus[j] -= getGradientStep(spikeStrengthMuGradient[j], spikeStrengthMusSpeedAverage[j]);
-                spikeStrengthSigmas[j] -= getGradientStep(spikeStrengthSigmaGradient[j], spikeStrengthSigmasSpeedAverage[j]);
+                membraneThresholdMus[j] -= getMuGradientStep(membraneMuGradient[j], membraneThresholdMuSpeedAverage[j]);
+                membraneThresholdSigmas[j] -= getSigmaGradientStep(membraneSigmaGradient[j], membraneThresholdSigmasSpeedAverage[j]);
+                decatRateMus[j] -= getMuGradientStep(decayRateMuGradient[j], decayRateMusSpeedAverage[j]);
+                decayRateSigmas[j] -= getSigmaGradientStep(decayRateSigmaGradient[j], decayRateSigmasSpeedAverage[j]);
+                spikeStrengthMus[j] -= getMuGradientStep(spikeStrengthMuGradient[j], spikeStrengthMusSpeedAverage[j]);
+                spikeStrengthSigmas[j] -= getSigmaGradientStep(spikeStrengthSigmaGradient[j], spikeStrengthSigmasSpeedAverage[j]);
             }
 
             for(size_t j = 0; j < numberOfNeurons; ++j)
             {
                 /* Ensure membrane potentials remain positive */
-                if(membraneThresholdMus[j] < 0.00001f) membraneThresholdMus[j] = 0.00001f;
+                // if(membraneThresholdMus[j] < 0.000001f) membraneThresholdMus[j] = 0.000001f;
 
                 /* Ensure sigmas remain positive */
-                if(membraneThresholdSigmas[j] < 0.00001f) membraneThresholdSigmas[j] = 0.00001f;
-                if(decayRateSigmas[j] < 0.00001f) decayRateSigmas[j] = 0.00001f;
-                if(spikeStrengthSigmas[j] < 0.00001f) spikeStrengthSigmas[j] = 0.00001f;
+                if(membraneThresholdSigmas[j] < 0.000001f) membraneThresholdSigmas[j] = 0.000001f;
+                if(decayRateSigmas[j] < 0.000001f) decayRateSigmas[j] = 0.000001f;
+                if(spikeStrengthSigmas[j] < 0.000001f) spikeStrengthSigmas[j] = 0.000001f;
             }
         }
     
     private:
-        float learningRate;
+        float muLearningRate;
+        float sigmaLearningRate;
         float decay;
         std::vector<float> membraneThresholdMuSpeedAverage;
         std::vector<float> membraneThresholdSigmasSpeedAverage;
@@ -69,5 +71,6 @@ class RMSPropOptimizer
         std::vector<float> spikeStrengthMusSpeedAverage;
         std::vector<float> spikeStrengthSigmasSpeedAverage;
         std::function<float(float, float)> updateMovingAverage = [this](float grad, float oldAvg) { return this->decay*oldAvg + grad*grad*(1.0f-this->decay); };
-        std::function<float(float, float)> getGradientStep = [this](float grad, float avg) { return this->learningRate*grad/(sqrtf(avg) + 0.0001f); };
+        std::function<float(float, float)> getMuGradientStep = [this](float grad, float avg) { return this->muLearningRate*grad/(sqrtf(avg) + 0.00001f); };
+        std::function<float(float, float)> getSigmaGradientStep = [this](float grad, float avg) { return this->sigmaLearningRate*grad/(sqrtf(avg) + 0.00001f); };
 };

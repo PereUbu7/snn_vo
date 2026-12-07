@@ -18,6 +18,12 @@ class LazyNeuron : public Neuron
             hasSpiked = true;
         }
 
+        void Reset() override {
+            Neuron::Reset();
+            currentSpikeStrength = 0.0f;
+            lastSpikeTime = 0.0f;
+        }
+
         void Tick(float deltaTime) override
         {
             if(hasSpiked)

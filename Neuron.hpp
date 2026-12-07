@@ -43,6 +43,11 @@ class Neuron
             membranePotential += spikeStrength;
         }
 
+        virtual void Reset() {
+            hasSpiked = false;
+            membranePotential = 0.0f;
+        }
+
         virtual void Tick(float deltaTime) {
             membranePotential -= membranePotential * decayRate * deltaTime;
             if (membranePotential < 0.0f) {

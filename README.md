@@ -34,105 +34,27 @@ $$
 $$
 
 
-I can, from that first formula derive the update rule for $\mu$ and $\sigma$ to be:
+I can, from that first formula derive the score-function gradient estimates for $\mu$ and $\sigma$:
 
 $$
-\frac{\partial f(x)}{\partial\mu} = \frac{1}{N}\displaystyle\sum{f(x)_i\frac{\epsilon_i}{\sigma^2}}
+\frac{\partial}{\partial\mu}\mathbb{E}[f(x)] = \frac{1}{N}\displaystyle\sum_i f(x)_i\frac{\epsilon_i}{\sigma^2}
 $$
 $$
-\frac{\partial f(x)}{\partial\sigma} = \frac{1}{N}\displaystyle\sum{f(x)_i(\frac{\epsilon_i^2}{\sigma^2} - 1)}
+\frac{\partial}{\partial\sigma}\mathbb{E}[f(x)] = \frac{1}{N}\displaystyle\sum_i f(x)_i\left(\frac{\epsilon_i^2}{\sigma^3} - \frac{1}{\sigma}\right)
 $$
 
-where $N$ is my population size, $\epsilon$ are my pertubations and $f(x)$ are my losses.
+where $N$ is my population size, $\epsilon = x-\mu$ is the sampled parameter's deviation from the mean, and $f(x)$ is its loss. Thus the perturbation must be sampled from $\mathcal{N}(0,\sigma^2)$ and added to $\mu$ once.
+
+If optimizing $\log\sigma$ instead, the sigma score becomes $\epsilon^2/\sigma^2 - 1$; it must not be used as the gradient for a direct update to $\sigma$.
 
 ### results
 Running this program yields the following terminal output:
 ```
 Starting up...
-                                * 32.7808
-                                * 32.5403
-                               * 31.7479
-                               * 31.5573
-                                * 32.0158
-                               * 31.0363
-                               * 31.6701
-                              * 30.5333
-                              * 30.1469
-                              * 30.3061
-                             * 29.8218
-                              * 30.2116
-                             * 29.8623
-                             * 29.793
-                             * 29.2192
-                            * 28.7462
-                            * 28.22
-                            * 28.5435
-                           * 27.7612
-                           * 27.7925
-                           * 27.8989
-                          * 26.998
-                           * 27.2158
-                          * 26.696
-                          * 26.6306
-                          * 26.344
-                         * 25.7127
-                         * 25.5715
-                         * 25.6127
-                         * 25.3216
-                         * 25.0981
-                        * 24.7096
-                        * 24.4482
-                        * 24.334
-                       * 23.7987
-                       * 23.5944
-                       * 23.5135
-                       * 23.3654
-                       * 23.2067
-                       * 23.1397
-                       * 23.0841
-                       * 23.0608
-                       * 23.045
-                       * 23.0334
-                       * 23.0272
-                       * 23.026
-                       * 23.0291
-                       * 23.0362
-                       * 23.0474
-                       * 23.0625
-                       * 23.0816
-                       * 23.1047
-                       * 23.1318
-                       * 23.1629
-                       * 23.198
-                       * 23.2371
-                       * 23.2803
-                       * 23.3274
-                       * 23.3785
-                       * 23.4336
-                       * 23.4927
-                       * 23.5558
-                       * 23.623
-                       * 23.694
-                       * 23.8383
-                       * 23.8483
-                             * 29.9373
-                        * 24.0185
-                       * 23.8334
-                       * 23.8416
-                       * 23.8328
-                        * 24.3022
-                       * 23.8471
-                        * 24.2101
-                       * 23.8312
-                        * 24.0258
-                       * 23.8405
-                       * 23.6574
-                       * 23.8213
-                       * 23.7495
-Time: 10028997 microseconds
-Membrane thresholds: {1e-05, 1e-05, 1e-05, 1e-05, 1e-05, 1e-05, 1e-05, 1e-05, 1e-05, 1e-05, 1e-05, 1e-05, 1e-05, 1e-05}
-Decay rates: {-0.0349877, -0.0341551, -0.0284922, 0.0102459, 0.0530253, 0.0112795, -0.0338021, 0.0107131, 0.00633378, 0.0132795, 0.0553864, 0.0106544, 0.00885831, 0.0986848}
-Spike strengths: {0.0161388, 0.016139, 0.0161385, 0.0161389, 0.0161389, 0.0161389, 0.0161388, 0.0161386, 0.0161391, 0.0161386, 0.0161387, 0.0161391, 0.0161393, 0.016139}
+Time: 684471772 microseconds
+Membrane thresholds: {0.825861, 1.25785, 1.43419, 1.4105, 0.991651, 1.93266, 1.01816, 0.383095, 1.7174, 1.21281, 1.66003, 1.25797, 2.04742, 1.83427}
+Decay rates: {0.0624681, 0.00989384, 0.114897, 0.0998155, 0.0942955, 0.137901, 0.0673146, 0.170785, 0.0543613, -0.00327414, 0.0946948, 0.116784, 0.108136, 0.0403326}
+Spike strengths: {1.73579, 1.06781, 1.01801, 0.956572, 1.53122, 0.352817, 1.8371, 1.28562, 0.603803, 1.78209, 0.140241, 1.74101, 0.846187, -0.0345501}
 ------------ Test run of mean network ------------
 Executing datapoint
 Tick
@@ -140,111 +62,65 @@ Tick
 Tick
 0                       Input neuron spiked!
 Tick
-0                       Input neuron spiked!
-  0                     Output neuron spiked!
-Tick
-  0                     Output neuron spiked!
 Tick
 0                       Input neuron spiked!
   0                     Output neuron spiked!
-   1                    Output neuron spiked!
+Tick
+0                       Input neuron spiked!
 Tick
 0                       Input neuron spiked!
   0                     Output neuron spiked!
-   1                    Output neuron spiked!
 Tick
+0                       Input neuron spiked!
+Tick
+0                       Input neuron spiked!
   0                     Output neuron spiked!
-   1                    Output neuron spiked!
 Tick
 0                       Input neuron spiked!
  1                      Input neuron spiked!
-  0                     Output neuron spiked!
-   1                    Output neuron spiked!
-Tick
-  0                     Output neuron spiked!
-   1                    Output neuron spiked!
 Tick
 0                       Input neuron spiked!
   0                     Output neuron spiked!
-   1                    Output neuron spiked!
 Tick
- 1                      Input neuron spiked!
-  0                     Output neuron spiked!
-   1                    Output neuron spiked!
-Tick
- 1                      Input neuron spiked!
-  0                     Output neuron spiked!
-   1                    Output neuron spiked!
-Tick
- 1                      Input neuron spiked!
-  0                     Output neuron spiked!
-   1                    Output neuron spiked!
-Tick
- 1                      Input neuron spiked!
-  0                     Output neuron spiked!
-   1                    Output neuron spiked!
-Tick
- 1                      Input neuron spiked!
-  0                     Output neuron spiked!
-   1                    Output neuron spiked!
-Tick
- 1                      Input neuron spiked!
-  0                     Output neuron spiked!
-   1                    Output neuron spiked!
-Tick
-  0                     Output neuron spiked!
-   1                    Output neuron spiked!
+0                       Input neuron spiked!
 Tick
 0                       Input neuron spiked!
   0                     Output neuron spiked!
-   1                    Output neuron spiked!
+Tick
+ 1                      Input neuron spiked!
 Tick
 0                       Input neuron spiked!
   0                     Output neuron spiked!
-   1                    Output neuron spiked!
+Tick
+ 1                      Input neuron spiked!
+Tick
+  0                     Output neuron spiked!
+Tick
+Tick
+  0                     Output neuron spiked!
 Tick
 0                       Input neuron spiked!
+Tick
+ 1                      Input neuron spiked!
   0                     Output neuron spiked!
-   1                    Output neuron spiked!
 Executing datapoint
 Tick
-0                       Input neuron spiked!
- 1                      Input neuron spiked!
-  0                     Output neuron spiked!
-   1                    Output neuron spiked!
 Tick
-0                       Input neuron spiked!
-  0                     Output neuron spiked!
-   1                    Output neuron spiked!
+Tick
+Tick
+Tick
 Tick
 0                       Input neuron spiked!
  1                      Input neuron spiked!
-  0                     Output neuron spiked!
-   1                    Output neuron spiked!
-Tick
-  0                     Output neuron spiked!
-   1                    Output neuron spiked!
-Tick
-  0                     Output neuron spiked!
-   1                    Output neuron spiked!
-Tick
- 1                      Input neuron spiked!
-  0                     Output neuron spiked!
-   1                    Output neuron spiked!
 Tick
 0                       Input neuron spiked!
- 1                      Input neuron spiked!
-  0                     Output neuron spiked!
-   1                    Output neuron spiked!
 Tick
  1                      Input neuron spiked!
   0                     Output neuron spiked!
-   1                    Output neuron spiked!
 Tick
-0                       Input neuron spiked!
- 1                      Input neuron spiked!
-  0                     Output neuron spiked!
-   1                    Output neuron spiked!
 ```
 which means that we are definately fitting this network to the data.
-We can also see that we don't get an optimal solution, even though there is a slight difference in the output between the datapoints that suggests that the first one is a of class 0 and the second one of class 1. YAY!
+We can also see that we don't get an optimal solution since it only outputs on the zeroth output neuron. The code prints loss and parameters to a file that I've plotted in Octave:
+![loss](test1_loss.png "Loss")
+![parameters](test1_parameters.png "Parameters")
+We can se that the loss is going down and stabilizing, so we've hit a local minimum in the loss landscape. We can also see that the sigmas are pretty spread out and not really going towards zero, which they should if you find a solution that is a good fit, so this archietecture probably can't model this data very effectively.

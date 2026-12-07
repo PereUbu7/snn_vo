@@ -8,7 +8,7 @@
 #include <tuple>
 
 #include "Time.hpp"
-#include "Neuron.hpp"
+#include "LazyNeuron.hpp"
 #include "NeuralNetwork.hpp"
 #include "Data.hpp"
 #include "NeuralNetworkTestExecutor.hpp"
@@ -19,7 +19,7 @@
 int main() {
     std::cout << "Starting up..." << std::endl;
     
-    RMSPropOptimizer<14> optimizer(0.005f, 0.95f);
+    RMSPropOptimizer<14> optimizer(0.0005f, 0.0005f, 0.98f);
     // GradientDescentOptimizer<14> optimizer(0.00005f);
 
     NeuralNetworkArchitectureDefinition arcDef 
@@ -32,11 +32,11 @@ int main() {
         .outputNeuronConnections = {{3}, {8}}
     };
 
-    NeuralNetworkPopulationHandler<200> populationHandler(arcDef, 14, 1.5f, 0.1f, 1.0f, 1.0f, 1.0f, 1.0f);
+    NeuralNetworkPopulationHandler<LazyNeuron, 200> populationHandler(arcDef, 1.5f, 0.1f, 1.0f, 1.0f, 1.0f, 1.0f);
     
     const auto tickStart = std::chrono::high_resolution_clock::now();
     
-    for (int generation = 0; generation < 80; ++generation) {
+    for (int generation = 0; generation < 10000; ++generation) {
         populationHandler.InitializePopulation();
         populationHandler.ExecutePopulation(optimizer);
     }
@@ -51,7 +51,7 @@ int main() {
     std::cout << "------------ Test run of mean network ------------\n";
     auto [membraneThresholds, decayRates, spikeStrengths] = populationHandler.GetAverageParameters();
 
-    NeuralNetworkTestExecutor testExecutor(arcDef, membraneThresholds, decayRates, spikeStrengths);
+    NeuralNetworkTestExecutor<IterativeNeuron> testExecutor(arcDef, membraneThresholds, decayRates, spikeStrengths);
     testExecutor.SetUpNetwork(true);
     testExecutor.Execute(true);
 

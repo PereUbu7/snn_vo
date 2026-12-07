@@ -10,10 +10,11 @@ struct NeuralNetworkArchitectureDefinition
     std::vector<std::vector<int>> outputNeuronConnections;
 };
 
+template<class NeuronType>
 class NeuralNetwork
 {
     public:
-        NeuralNetwork() : NeuralNetwork({0, 0, 0}, {}, {}, {}) {} // Default constructor
+        NeuralNetwork() : NeuralNetwork<NeuronType>({0, 0, 0}, {}, {}, {}) {} // Default constructor
         NeuralNetwork(NeuralNetworkArchitectureDefinition architectureDefinition,
         const std::vector<float>& membraneThresholds, const std::vector<float>& decayRates, const std::vector<float>& spikeStrengths
         ) :
@@ -62,14 +63,20 @@ class NeuralNetwork
             }
         }
 
-        Neuron* GetInputNeuron(int index) {
+        void Reset() {
+            for (int i = 0; i < neuronCount; ++i) {
+                neurons[i].Reset();
+            }
+        }
+
+        NeuronType* GetInputNeuron(int index) {
             if (index < 0 || index >= architectureDefinition.numberOfInputs) {
                 throw std::out_of_range("Input neuron index out of range.");
             }
             return &neurons[inputIndexStart + index];
         }
 
-        Neuron* GetOutputNeuron(int index) {
+        NeuronType* GetOutputNeuron(int index) {
             if (index < 0 || index >= architectureDefinition.numberOfOutputs) {
                 throw std::out_of_range("Output neuron index out of range.");
             }
@@ -122,7 +129,7 @@ class NeuralNetwork
         }
 
     private:
-        Neuron neurons[100]; // Array to hold references to neurons
+        NeuronType neurons[100]; // Array to hold references to neurons
         NeuralNetworkArchitectureDefinition architectureDefinition;
         int neuronCount = 0; // Count of neurons
         int inputIndexStart = 0;
@@ -167,7 +174,7 @@ class NeuralNetwork
                     // std::cout << "Neuron " << neuronIndex << " (" << neuronType << ") spiked!" << std::endl;
                 }) : std::function<void()>([]{});
 
-                neurons[neuronCount] = IterativeNeuron(membraneThresholds[neuronCount], decayRates[neuronCount], spikeStrengths[neuronCount], spikingCallback);
+                neurons[neuronCount] = NeuronType(membraneThresholds[neuronCount], decayRates[neuronCount], spikeStrengths[neuronCount], spikingCallback);
                 ++neuronCount;
             }
         }

@@ -33,9 +33,9 @@ class GradientDescentOptimizer
             for(size_t j = 0; j < numberOfNeurons; ++j)
             {
                 /* Ensure sigmas remain positive */
-                if(membraneThresholdSigmas[j] < 0.0001f) membraneThresholdSigmas[j] = 0.0001f;
-                if(decayRateSigmas[j] < 0.0001f) decayRateSigmas[j] = 0.0001f;
-                if(spikeStrengthSigmas[j] < 0.0001f) spikeStrengthSigmas[j] = 0.0001f;
+                if(membraneThresholdSigmas[j] < 0.1f) membraneThresholdSigmas[j] = 0.1f;
+                if(decayRateSigmas[j] < 0.00001f) decayRateSigmas[j] = 0.00001f;
+                if(spikeStrengthSigmas[j] < 0.1f) spikeStrengthSigmas[j] = 0.1f;
             }
         }
 
